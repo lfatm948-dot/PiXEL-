@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة التحكم</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:#f4f2f8;color:#1d1b24;font-size:15px}
+[hidden]{display:none!important}
+header{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:#4b2a8a;color:#fff}
+header b{font-size:17px}button{font:inherit;cursor:pointer}
+.tabs{display:flex;gap:6px;padding:10px;position:sticky;top:0;background:#f4f2f8;z-index:5}
+.tabs button{flex:1;padding:10px 4px;border:0;border-radius:10px;background:#e3dff0;color:#3a2a63}
+.tabs button.on{background:#4b2a8a;color:#fff}
+main{padding:0 10px 40px;max-width:900px;margin:auto}
+.card{background:#fff;border-radius:12px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px #0001}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select{font:inherit;padding:8px;border:1px solid #cfc9de;border-radius:8px;background:#fff;min-width:0}
+.btn{padding:8px 12px;border:0;border-radius:8px;background:#4b2a8a;color:#fff}
+.btn.red{background:#c62828}.btn.gray{background:#8a8699}
+.muted{color:#6b6780;font-size:13px}.err{color:#c62828}
+.badge{padding:2px 9px;border-radius:99px;font-size:12px;color:#fff}
+.s-new{background:#1565c0}.s-preparing{background:#ef6c00}.s-shipping{background:#8e24aa}.s-delivered{background:#2e7d32}.s-cancelled{background:#757575}
+.items{margin:6px 0;padding:8px;background:#f7f5fb;border-radius:8px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat b{display:block;font-size:22px;color:#4b2a8a}
+.pr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
+.pr label{font-size:12px;color:#6b6780}.pr input{width:100%}
+#login{max-width:340px;margin:18vh auto;padding:0 16px}#login input{width:100%;margin-bottom:10px}
+a{color:#4b2a8a}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="card">
+    <h2 style="margin-top:0">دخول لوحة التحكم</h2>
+    <input id="em" type="email" placeholder="الإيميل" autocomplete="username">
+    <input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+    <button class="btn" style="width:100%" onclick="login()">دخول</button>
+    <p id="lerr" class="err"></p>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header><b>لوحة التحكم</b><button class="btn gray" onclick="logout()">خروج</button></header>
+  <div class="tabs">
+    <button data-t="orders" class="on">الطلبات</button>
+    <button data-t="products">المنتجات</button>
+    <button data-t="stats">الإحصائيات</button>
+  </div>
+  <main>
+    <p id="msg" class="muted"></p>
+    <section id="orders"></section>
+    <section id="products" hidden></section>
+    <section id="stats" hidden></section>
+  </main>
+</div>
+
+<script>
+const U = "https://uaxrrfennnmwmvddwvvv.supabase.co";
+const K = "sb_publishable_53WV5radGzZF13GxPO4-Sg_1GuFtP4R";
+const ST = { new: "جديد", preparing: "قيد التجهيز", shipping: "قيد التوصيل", delivered: "تم التوصيل", cancelled: "ملغي" };
+const SEED = [["Hollyland Lark M2 (Combo)",1100],["Plokama Soft Box (Grid)",675],["Plokama Gimbal Pro",299],["Plokama Tube VM06 Pro",199],["Plokama PK-9950",230],["Mic Mobic J22",245],["Power Bank BAVIN",170,0],["Plokama ML50 Pro",85,0],["Plokama P19 RGB",289],["PLOKAMA P19 LED 💡",279],["Plokama PK-400S",550],["Gimbal Mirac One (M1)",499],["Plokama VM-50",169],["Hollyland Lark A1",750],["Plokama Gimbal X5",530],["Plokama WM1",85],["Plokama PK10 Pro",180],["XO Mini Grip SS40",180],["Plokama PK79",59],["Mic Hoco L21",220],["حاملة PIXEL",45],["LED U600 +",215,0],["LED U800+",275],["Plokama Pk-998",220],["DJI Mic Mini (Combo)",1250],["RGB Lighting Spotlight",270],["حاملة الهاتف للصدر",140],["DJI Mic Mini",690,0],["DJI Mic Mini Duo",845,0],["Plokama LIVE-K7 LED",145],["mini tripod Plokama K5 LED 🤳",99],["Earbuds BAVIN-73 🎧",175],["RL16 LED",185],["Plokama D80",95],["Gimbal F12",550],["Mic Plokama vm-80",375],["Plokama U160 RGB",160],["ستاند رقبة",240]];
+
+let T = sessionStorage.getItem("t") || "", ORDERS = [], PRODS = [], tab = "orders";
+const $ = id => document.getElementById(id);
+function h(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function say(t, bad) { const m = $("msg"); m.textContent = t || ""; m.className = bad ? "err" : "muted"; }
+const money = n => Math.round(n || 0).toLocaleString("en") + " د.ل";
+
+async function api(path, opt) {
+  opt = opt || {};
+  const r = await fetch(U + "/rest/v1/" + path, Object.assign({}, opt, { headers: Object.assign({
+    apikey: K, Authorization: "Bearer " + T, "Content-Type": "application/json", Prefer: "return=representation"
+  }, opt.headers || {}) }));
+  if (r.status === 401) { logout(); throw new Error("auth"); }
+  if (!r.ok) throw new Error(await r.text());
+  const t = await r.text();
+  return t ? JSON.parse(t) : null;
+}
+
+async function login() {
+  $("lerr").textContent = "";
+  try {
+    const r = await fetch(U + "/auth/v1/token?grant_type=password", { method: "POST",
+      headers: { apikey: K, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: $("em").value.trim(), password: $("pw").value }) });
+    const j = await r.json();
+    if (!j.access_token) { $("lerr").textContent = "الإيميل أو كلمة المرور غير صحيحة"; return; }
+    T = j.access_token; sessionStorage.setItem("t", T); start();
+  } catch (e) { $("lerr").textContent = "تعذّر الاتصال"; }
+}
+function logout() { T = ""; sessionStorage.removeItem("t"); $("app").hidden = true; $("login").hidden = false; }
+
+async function start() {
+  $("login").hidden = true; $("app").hidden = false;
+  await load(); show(tab);
+}
+async function load() {
+  try {
+    say("جاري التحميل...");
+    [ORDERS, PRODS] = await Promise.all([
+      api("orders?select=*,order_items(*)&order=created_at.desc&limit=1000"),
+      api("products?select=*&order=name.asc")
+    ]);
+    say("");
+  } catch (e) { if (e.message !== "auth") say("خطأ: " + e.message, true); }
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => show(b.dataset.t));
+function show(t) {
+  tab = t;
+  document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.t === t));
+  ["orders", "products", "stats"].forEach(s => $(s).hidden = s !== t);
+  ({ orders: rOrders, products: rProducts, stats: rStats })[t]();
+}
+
+/* ---------- الطلبات ---------- */
+function linkify(parent, text) {
+  text.split(/(https?:\/\/\S+)/).forEach(p => {
+    if (/^https?:\/\//.test(p)) { const a = h("a", "", "فتح الإيصال"); a.href = p; a.target = "_blank"; a.rel = "noopener"; parent.appendChild(a); }
+    else parent.appendChild(document.createTextNode(p));
+  });
+}
+function rOrders() {
+  const box = $("orders"); box.textContent = "";
+  const top = h("div", "row"); top.style.margin = "4px 0 10px";
+  const f = h("select"); [["all", "كل الطلبات"], ...Object.entries(ST)].forEach(([v, l]) => { const o = h("option", "", l); o.value = v; f.appendChild(o); });
+  f.value = window.OF || "all"; f.onchange = () => { window.OF = f.value; rOrders(); };
+  const rf = h("button", "btn", "تحديث"); rf.onclick = async () => { await load(); rOrders(); };
+  top.append(f, rf, h("span", "muted", ORDERS.length + " طلب")); box.appendChild(top);
+  ORDERS.filter(o => f.value === "all" || o.status === f.value).forEach(o => {
+    const c = h("div", "card");
+    const head = h("div", "row"); head.style.justifyContent = "space-between";
+    head.append(h("b", "", "طلب #" + o.id), h("span", "badge s-" + o.status, ST[o.status] || o.status));
+    c.appendChild(head);
+    c.appendChild(h("div", "muted", new Date(o.created_at).toLocaleString("ar-LY")));
+    const who = h("div", "", o.customer_name + " — " + o.city + " — "); const tel = h("a", "", o.phone); tel.href = "tel:" + o.phone; who.appendChild(tel);
+    who.style.margin = "6px 0"; c.appendChild(who);
+    const it = h("div", "items");
+    (o.order_items || []).forEach(i => it.appendChild(h("div", "", "• " + i.product_name + " × " + i.qty + " (" + money(i.unit_price) + ")")));
+    c.appendChild(it);
+    const sum = "الإجمالي: " + money(o.total) + " (توصيل " + money(o.delivery_fee) + (o.discount_pct > 0 ? "، خصم " + o.discount_pct + "%" : "") + ") — " + o.payment;
+    c.appendChild(h("div", "", sum));
+    if (o.notes) { const n = h("div", "muted"); n.style.whiteSpace = "pre-line"; linkify(n, o.notes); c.appendChild(n); }
+    const r = h("div", "row"); r.style.marginTop = "8px";
+    const s = h("select"); Object.entries(ST).forEach(([v, l]) => { const op = h("option", "", l); op.value = v; s.appendChild(op); }); s.value = o.status;
+    s.onchange = async () => { try { await api("orders?id=eq." + o.id, { method: "PATCH", body: JSON.stringify({ status: s.value }) }); o.status = s.value; rOrders(); } catch (e) { say("خطأ: " + e.message, true); } };
+    const del = h("button", "btn red", "حذف"); del.onclick = async () => { if (!confirm("حذف الطلب #" + o.id + " نهائيًا؟")) return; try { await api("orders?id=eq." + o.id, { method: "DELETE" }); ORDERS = ORDERS.filter(x => x.id !== o.id); rOrders(); } catch (e) { say("خطأ: " + e.message, true); } };
+    r.append(s, del); c.appendChild(r); box.appendChild(c);
+  });
+}
+
+/* ---------- المنتجات ---------- */
+function rProducts() {
+  const box = $("products"); box.textContent = "";
+  const add = h("div", "card"); add.appendChild(h("b", "", "إضافة منتج"));
+  const row = h("div", "pr");
+  const mk = (l, ph, t) => { const w = h("div"); w.appendChild(h("label", "", l)); const i = h("input"); i.type = t || "text"; i.placeholder = ph || ""; w.appendChild(i); row.appendChild(w); return i; };
+  const n = mk("الاسم (نفس اسمه في الموقع)"), p = mk("سعر البيع", "", "number"), c = mk("سعر التكلفة", "", "number");
+  n.style.gridColumn = "1/-1"; n.parentNode.style.gridColumn = "1/-1";
+  add.appendChild(row);
+  const ab = h("button", "btn", "إضافة"); ab.style.marginTop = "8px";
+  ab.onclick = async () => { if (!n.value.trim()) return; try { await api("products", { method: "POST", body: JSON.stringify({ name: n.value.trim(), price: +p.value || 0, cost: +c.value || 0 }) }); await load(); rProducts(); } catch (e) { say("خطأ: " + e.message, true); } };
+  add.appendChild(ab); box.appendChild(add);
+
+  if (!PRODS.length) {
+    const im = h("div", "card"); im.appendChild(h("p", "", "لا توجد منتجات بعد. تقدر تستورد منتجات موقعك (" + SEED.length + " منتج) دفعة وحدة."));
+    const ib = h("button", "btn", "استيراد منتجات الموقع");
+    ib.onclick = async () => { try { await api("products?on_conflict=name", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=minimal" }, body: JSON.stringify(SEED.map(s => ({ name: s[0], price: s[1], stock: s.length > 2 ? s[2] : null }))) }); await load(); rProducts(); } catch (e) { say("خطأ: " + e.message, true); } };
+    im.appendChild(ib); box.appendChild(im);
+  }
+  PRODS.forEach(x => {
+    const cd = h("div", "card"); const hd = h("div", "row"); hd.style.justifyContent = "space-between";
+    hd.append(h("b", "", x.name), h("span", "muted", x.stock === 0 ? "نفدت" : x.stock == null ? "غير محدد" : "المخزون " + x.stock));
+    cd.appendChild(hd);
+    const g = h("div", "pr");
+    const f = (l, v, ph) => { const w = h("div"); w.appendChild(h("label", "", l)); const i = h("input"); i.type = "number"; i.value = v == null ? "" : v; i.placeholder = ph || ""; w.appendChild(i); g.appendChild(w); return i; };
+    const ip = f("سعر البيع", x.price), ic = f("التكلفة", x.cost), is = f("المخزون", x.stock, "∞");
+    cd.appendChild(g);
+    const r = h("div", "row"); r.style.marginTop = "8px";
+    const act = h("label", "muted"); const ck = h("input"); ck.type = "checkbox"; ck.checked = x.active; act.append(ck, document.createTextNode(" ظاهر للزبائن")); 
+    const sv = h("button", "btn", "حفظ");
+    sv.onclick = async () => { try { await api("products?id=eq." + x.id, { method: "PATCH", body: JSON.stringify({ price: +ip.value || 0, cost: +ic.value || 0, stock: is.value === "" ? null : +is.value, active: ck.checked }) }); await load(); rProducts(); say("تم الحفظ ✓"); } catch (e) { say("خطأ: " + e.message, true); } };
+    const dl = h("button", "btn red", "حذف"); dl.onclick = async () => { if (!confirm("حذف " + x.name + "؟")) return; try { await api("products?id=eq." + x.id, { method: "DELETE" }); await load(); rProducts(); } catch (e) { say("خطأ: " + e.message, true); } };
+    r.append(act, sv, dl); cd.appendChild(r); box.appendChild(cd);
+  });
+}
+
+/* ---------- الإحصائيات ---------- */
+function rStats() {
+  const box = $("stats"); box.textContent = "";
+  const sel = h("select"); [["7", "آخر 7 أيام"], ["30", "آخر 30 يوم"], ["3650", "الكل"]].forEach(([v, l]) => { const o = h("option", "", l); o.value = v; sel.appendChild(o); });
+  sel.value = window.SR || "7"; sel.onchange = () => { window.SR = sel.value; rStats(); };
+  box.appendChild(sel); sel.style.margin = "4px 0 10px";
+  const from = Date.now() - (+sel.value) * 864e5;
+  const os = ORDERS.filter(o => o.status !== "cancelled" && new Date(o.created_at) >= from);
+  let pieces = 0, rev = 0, cost = 0, noCost = 0; const byP = {}, byC = {};
+  os.forEach(o => {
+    const k = 1 - (o.discount_pct || 0) / 100;
+    (o.order_items || []).forEach(i => {
+      pieces += i.qty; rev += i.qty * i.unit_price * k; cost += i.qty * i.unit_cost;
+      if (!+i.unit_cost) noCost++;
+      byP[i.product_name] = (byP[i.product_name] || 0) + i.qty;
+    });
+    byC[o.city] = (byC[o.city] || 0) + 1;
+  });
+  const g = h("div", "grid");
+  [["عدد الطلبات", os.length], ["القطع المباعة", pieces], ["المبيعات (بدون توصيل)", money(rev)], ["الربح", money(rev - cost)]].forEach(([l, v]) => {
+    const c = h("div", "card stat"); c.append(h("span", "muted", l), h("b", "", String(v))); g.appendChild(c);
+  });
+  box.appendChild(g);
+  if (noCost) box.appendChild(h("p", "err", "تنبيه: " + noCost + " قطعة بدون سعر تكلفة، فالربح غير دقيق. أدخل التكلفة في تبويب المنتجات (تنطبق على الطلبات الجديدة فقط)."));
+  const list = (title, obj, unit) => {
+    const c = h("div", "card"); c.appendChild(h("b", "", title));
+    const e = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 10);
+    if (!e.length) c.appendChild(h("div", "muted", "لا توجد بيانات"));
+    e.forEach(([k, v]) => c.appendChild(h("div", "", k + " — " + v + " " + unit)));
+    box.appendChild(c);
+  };
+  list("أكثر المنتجات مبيعًا", byP, "قطعة"); list("المدن اللي وصلت لها", byC, "طلب");
+}
+
+if (T) start();
+$("pw").addEventListener("keydown", e => { if (e.key === "Enter") login(); });
+</script>
+</body>
+</html>
