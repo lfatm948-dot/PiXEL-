@@ -3261,3 +3261,159 @@ document.querySelectorAll(".px-sec").forEach(function (sec) {
         }).then(function (r) { return r.ok ? r.json() : false; }).then(function (v) { box.hidden = !v; }).catch(function () { box.hidden = true; });
     });
 })();
+(function pxBackButtons() {
+    function mk(label, fn) {
+        const b = document.createElement("button");
+        b.type = "button"; b.className = "px-back";
+        b.innerHTML = '<span class="pb-ar"></span><span>' + label + "</span>";
+        b.onclick = fn;
+        return b;
+    }
+    function addTo(selector, label, fn) {
+        const band = document.querySelector(selector);
+        if (!band || band.querySelector(".band-top")) return;
+        const bc = band.querySelector(".shop-bc");
+        const top = document.createElement("div");
+        top.className = "band-top";
+        top.appendChild(mk(label, fn));
+        band.insertBefore(top, bc || band.firstChild);
+        if (bc) top.appendChild(bc);
+    }
+    // الرجوع من السلة والمفضلة يعيد الزبون لصفحة المنتجات (بنفس التصنيف المفتوح)
+    window.pxBackShop = function () {
+        if (window.showShop) window.showShop(typeof activeCat !== "undefined" ? activeCat : null);
+    };
+    window.closeCart = window.pxBackShop;
+    addTo("#view-shop .shop-band", "الرئيسية", function () { if (window.showHome) window.showHome(); });
+    addTo("#view-cart .shop-band", "المنتجات", window.pxBackShop);
+    addTo("#view-fav .shop-band", "المنتجات", window.pxBackShop);
+
+    // صفحة طلبياتي
+    const openOrders = window.openMyOrders;
+    if (typeof openOrders === "function") {
+        window.openMyOrders = function () {
+            openOrders.apply(this, arguments);
+            const b = document.querySelector("#myOrdersSheet .mo-back");
+            if (b) { b.className = "px-back solid"; b.innerHTML = '<span class="pb-ar"></span><span>رجوع</span>'; }
+        };
+    }
+})();
+
+// ---- 2) مشهد الاحتفال بعد إتمام الطلب ----
+(function pxScene() {
+    const orig = window.showOrderThanks;
+    if (typeof orig !== "function") return;
+    const CUBE = '<div class="cube" style="--s:{s}px;--t:{t}s;left:{l}%;top:{tp}%"><i></i><i></i><i></i><i></i><i></i><i></i></div>';
+    function div(cls) { const d = document.createElement("div"); d.className = cls; return d; }
+    window.showOrderThanks = function () {
+        orig.apply(this, arguments);
+        try { upgrade(); } catch (e) { console.error(e); }
+    };
+    function upgrade() {
+        const box = document.querySelector(".px-sheet.open .th-box") || document.querySelector(".th-box");
+        if (!box || box.dataset.scene) return;
+        box.dataset.scene = "1";
+        box.closest(".px-sheet").classList.add("th-scene");
+
+        // خلفية الاحتفال
+        const cubes = div("th-cubes");
+        cubes.innerHTML = CUBE.replace("{s}", 30).replace("{t}", 13).replace("{l}", 8).replace("{tp}", 12)
+            + CUBE.replace("{s}", 20).replace("{t}", 9).replace("{l}", 88).replace("{tp}", 8)
+            + CUBE.replace("{s}", 26).replace("{t}", 15).replace("{l}", 90).replace("{tp}", 52)
+            + CUBE.replace("{s}", 18).replace("{t}", 10).replace("{l}", 6).replace("{tp}", 58);
+        [div("th-rays"), div("th-stars"), div("th-spot"), cubes].reverse().forEach(function (e) { box.insertBefore(e, box.firstChild); });
+
+        // علامة ✓ + العنوان
+        const title = box.querySelector(".th-title");
+        if (title) {
+            title.textContent = "تم استلام طلبك";
+            const top = div("th-top"), badge = div("th-badge");
+            badge.innerHTML = "<span>✓</span>";
+            title.parentNode.insertBefore(top, title);
+            top.appendChild(badge); top.appendChild(title);
+        }
+        // رقم الطلب كتذكرة
+        const code = box.querySelector(".th-code");
+        if (code) {
+            const t = div("th-ticket");
+            t.innerHTML = "<small>رقم طلبك</small><b></b>";
+            t.querySelector("b").textContent = code.textContent;
+            code.parentNode.replaceChild(t, code);
+        }
+        // الأزرار
+        const main = box.querySelector(".th-main"), back = box.querySelector(".cart-continue");
+        if (main) {
+            const wrap = div("th-actions");
+            main.parentNode.insertBefore(wrap, main);
+            wrap.appendChild(main);
+            if (back) { back.classList.add("th-ghost"); wrap.appendChild(back); }
+        }
+    }
+})();
+
+// ---- 3) تحسينات الاستخدام ----
+(function pxPolish() {
+    // شريط تقدّم التمرير
+    const bar = document.createElement("div");
+    bar.id = "pxProgress";
+    document.body.appendChild(bar);
+    let tick = false;
+    function upd() {
+        const h = document.documentElement.scrollHeight - window.innerHeight;
+        bar.style.width = (h > 0 ? Math.min(100, (window.scrollY / h) * 100) : 0) + "%";
+        tick = false;
+    }
+    window.addEventListener("scroll", function () { if (!tick) { tick = true; requestAnimationFrame(upd); } }, { passive: true });
+
+    // تنبيه انقطاع الإنترنت
+    const off = document.createElement("div");
+    off.id = "pxOffline";
+    off.textContent = "📡 لا يوجد اتصال بالإنترنت — تأكد من الشبكة";
+    document.body.appendChild(off);
+    function net() { off.classList.toggle("show", !navigator.onLine); }
+    window.addEventListener("offline", net); window.addEventListener("online", net); net();
+
+    // اهتزاز خفيف عند إضافة منتج للسلة
+    document.addEventListener("click", function (e) {
+        const b = e.target.closest(".add-cart");
+        if (b && !b.disabled) { try { if (navigator.vibrate) navigator.vibrate(12); } catch (x) {} }
+    }, true);
+
+    // تذكّر بيانات الزبون للطلب القادم
+    const origSave = window.pxSaveOrder;
+    if (typeof origSave === "function") {
+        window.pxSaveOrder = function (code, phone) {
+            origSave.apply(this, arguments);
+            try {
+                localStorage.setItem("pixel_profile", JSON.stringify({
+                    name: (document.getElementById("name") || {}).value || "", phone: phone,
+                    city: typeof selectedCity !== "undefined" ? selectedCity : "", fee: typeof selectedDelivery !== "undefined" ? selectedDelivery : 0
+                }));
+            } catch (e) {}
+            try { if (navigator.vibrate) navigator.vibrate([18, 40, 18]); } catch (e) {}
+        };
+    }
+    let prof = null;
+    try { prof = JSON.parse(localStorage.getItem("pixel_profile") || "null"); } catch (e) {}
+    const name = document.getElementById("name"), phone = document.getElementById("phone"), label = document.getElementById("cityLabel");
+    const firstStep = document.querySelector("#orderBox .ob-step");
+    if (!prof || !name || !phone || !firstStep) return;
+    name.value = prof.name || ""; phone.value = prof.phone || "";
+    if (prof.city && label && typeof selectedCity !== "undefined") {
+        selectedCity = prof.city; selectedDelivery = +prof.fee || 0;
+        label.textContent = prof.city + " — " + selectedDelivery + " د.ل";
+        label.classList.remove("placeholder");
+        if (typeof updateOrderSummary === "function") { try { updateOrderSummary(); } catch (e) {} }
+    }
+    ["input", "change"].forEach(function (ev) { name.dispatchEvent(new Event(ev, { bubbles: true })); phone.dispatchEvent(new Event(ev, { bubbles: true })); });
+    const note = document.createElement("div");
+    note.className = "ob-saved";
+    note.innerHTML = '✓ عبّأنا بياناتك المحفوظة من طلبك السابق. <a href="#">مسحها</a>';
+    note.querySelector("a").onclick = function (e) {
+        e.preventDefault();
+        try { localStorage.removeItem("pixel_profile"); } catch (x) {}
+        name.value = ""; phone.value = ""; note.remove();
+        name.dispatchEvent(new Event("input", { bubbles: true })); phone.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    firstStep.parentNode.insertBefore(note, firstStep);
+})();
