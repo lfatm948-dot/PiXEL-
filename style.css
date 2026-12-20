@@ -2194,3 +2194,81 @@ body.cart-mode #view-shop, body.fav-mode #view-shop { display: none; }
 @keyframes laughMouth { 0% { transform: scaleX(1.8) scaleY(2.4); } 50% { transform: scaleX(1.5) scaleY(1.6); } }
 @keyframes headShake { 0% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
 @keyframes thJump { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-16px); } }
+band-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+.px-back { position: relative; display: inline-flex; align-items: center; gap: 4px; padding: 10px 20px 10px 14px; border: none; border-radius: 0; background: linear-gradient(135deg, #ffffff, #efe5ff); color: #4a1fb0; font-family: inherit; font-size: 15px; font-weight: 900; line-height: 1; cursor: pointer; clip-path: var(--pxb); box-shadow: inset 0 -4px 0 rgba(123,44,255,0.28); transition: transform 0.2s ease, filter 0.2s ease; -webkit-tap-highlight-color: transparent; }
+.px-back:hover { transform: translateX(3px); filter: brightness(1.05); }
+.px-back:active { transform: translate(-2px, 2px); }
+.px-back.solid { background: linear-gradient(135deg, #8a4dff, #6a22e6); color: #fff; box-shadow: inset 0 -4px 0 rgba(0,0,0,0.22); }
+.pb-ar { display: block; width: 3px; height: 3px; margin: 0 9px 12px 7px; background: currentColor; box-shadow: 3px 3px 0 currentColor, -6px 6px 0 currentColor, -3px 6px 0 currentColor, 0px 6px 0 currentColor, 3px 6px 0 currentColor, 6px 6px 0 currentColor, 3px 9px 0 currentColor, 0px 12px 0 currentColor; }
+.px-back:hover .pb-ar { animation: pbNudge 0.5s steps(2) infinite; }
+@keyframes pbNudge { 0%, 49% { transform: translateX(0); } 50%, 100% { transform: translateX(3px); } }
+#view-cart .cart-close { display: none; }
+.cart-continue { font-weight: 800; }
+
+/* الشعار أصغر قليلاً */
+.pxh-mark { width: min(262px, 70vw); }
+
+/* ===== مشهد الاحتفال بعد الطلب ===== */
+.px-sheet.th-scene { z-index: 5000; }
+.px-sheet.th-scene .px-backdrop { display: none; }
+.px-sheet.th-scene .px-box.th-box { position: fixed; top: 0; right: 0; bottom: 0; left: 0; width: 100%; max-width: none; max-height: none; height: 100%; margin: 0; padding: 26px 5% 30px; border-radius: 0; overflow-x: hidden; overflow-y: auto; display: flex; flex-direction: column; align-items: center; color: #fff;
+    background: radial-gradient(120% 70% at 50% 0%, #b58bff 0%, #7b2cff 38%, #4a1fb0 72%, #2a0f6b 100%); animation: sceneIn 0.8s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes sceneIn { from { clip-path: circle(0% at 50% 88%); } to { clip-path: circle(150% at 50% 88%); } }
+.th-scene .px-handle { display: none; }
+.th-rays { position: absolute; top: -260px; left: 50%; width: 1000px; height: 1000px; margin-left: -500px; background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.13) 0deg 7deg, transparent 7deg 22deg); -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 62%); mask-image: radial-gradient(circle, #000 0%, transparent 62%); animation: raySpin 46s linear infinite; pointer-events: none; }
+@keyframes raySpin { to { transform: rotate(360deg); } }
+.th-stars { position: absolute; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; opacity: 0.8;
+    background-image: radial-gradient(2px 2px at 20px 30px, #fff, transparent), radial-gradient(2px 2px at 110px 140px, #d9c2ff, transparent), radial-gradient(3px 3px at 190px 70px, #fff, transparent), radial-gradient(2px 2px at 60px 190px, #fff, transparent);
+    background-size: 220px 220px; animation: starsDrift 16s linear infinite; }
+@keyframes starsDrift { to { background-position: 0 220px; } }
+.th-spot { position: absolute; left: 50%; bottom: 150px; width: 340px; height: 340px; margin-left: -170px; background: radial-gradient(circle, rgba(255,255,255,0.5), rgba(217,194,255,0.18) 45%, transparent 68%); animation: spotPulse 2.6s ease-in-out infinite; pointer-events: none; }
+@keyframes spotPulse { 0%, 100% { opacity: 0.7; transform: scale(0.95); } 50% { opacity: 1; transform: scale(1.08); } }
+.th-cubes { position: absolute; top: 0; right: 0; bottom: 0; left: 0; perspective: 700px; pointer-events: none; }
+.th-top, .th-ticket, .th-stage, .th-sum, .th-text, .th-actions { position: relative; z-index: 2; }
+.th-top { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 4px; }
+.th-badge { position: relative; width: 70px; height: 70px; display: flex; align-items: center; justify-content: center; background: #fff; color: #7b2cff; font-size: 40px; font-weight: 900; clip-path: var(--pxc); box-shadow: inset 0 -6px 0 rgba(123,44,255,0.25); animation: badgePop 0.7s steps(7) 0.35s both; }
+.th-badge::before { content: ""; position: absolute; top: -6px; right: -6px; bottom: -6px; left: -6px; border: 4px solid rgba(255,255,255,0.55); animation: ringOut 1.6s ease-out 0.9s infinite; }
+@keyframes badgePop { from { transform: scale(0) rotate(-30deg); } to { transform: none; } }
+@keyframes ringOut { from { transform: scale(0.8); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+.th-scene .th-title { margin: 0; color: #fff; font-size: 27px; font-weight: 900; text-shadow: 3px 3px 0 #4a1fb0; animation: pxRise 0.6s ease 0.55s both; }
+.th-scene .th-title::before { display: none; }
+.th-ticket { margin: 12px auto 4px; min-width: 210px; padding: 9px 22px 11px; text-align: center; color: #4a1fb0; background: #fff; clip-path: var(--pxc); box-shadow: inset 0 -5px 0 rgba(123,44,255,0.2); animation: ticketFlip 0.9s cubic-bezier(0.2, 0.8, 0.3, 1.15) 0.7s both; transform-origin: 50% 0; }
+.th-ticket small { display: block; font-size: 12px; font-weight: 800; color: #7b6aaa; }
+.th-ticket b { display: block; margin-top: 3px; font-family: "Press Start 2P", monospace; font-size: 17px; letter-spacing: 1px; }
+@keyframes ticketFlip { from { opacity: 0; transform: perspective(600px) rotateX(-95deg); } to { opacity: 1; transform: none; } }
+.th-scene .th-stage { width: 100%; max-width: 420px; margin: 6px auto 0; padding-top: 4px; }
+.th-scene .th-bubbles { min-height: 84px; }
+.th-scene .th-bubble { border: none; background: #fff; box-shadow: 0 6px 0 rgba(42,15,107,0.35); }
+.th-scene .th-bubble.b2 { background: #fff3c4; color: #6b4a00; }
+.th-scene .th-char { width: 76px; margin-top: 4px; animation: thRise 1s steps(10) 0.8s both; }
+.th-scene .th-char svg { width: 76px; height: 171px; filter: drop-shadow(0 10px 0 rgba(42,15,107,0.3)); }
+@keyframes thRise { from { transform: translateY(190px); opacity: 0; } 70% { opacity: 1; } to { transform: none; opacity: 1; } }
+.th-scene .th-ground { width: 80%; height: 12px; background: repeating-linear-gradient(90deg, #efe5ff 0 8px, #a56bff 8px 16px); box-shadow: 0 0 30px 6px rgba(255,255,255,0.35); }
+.th-scene .th-char.laugh .ch-eyes { animation: none; transform: scaleY(0.2); }
+.th-scene .th-char.laugh svg { animation: thJump 0.5s steps(4) 4; }
+.th-scene .th-sum { width: 100%; max-width: 420px; margin-top: 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; animation: pxRise 0.6s ease 1.2s both; }
+.th-scene .th-sum > div { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 11px 8px; background: rgba(255,255,255,0.14); border: 2px solid rgba(255,255,255,0.38); color: #fff; backdrop-filter: blur(6px); }
+.th-scene .th-sum span { font-size: 12px; color: rgba(255,255,255,0.85); } .th-scene .th-sum b { font-size: 19px; color: #fff; }
+.th-scene .th-text { max-width: 380px; margin: 12px auto 0; text-align: center; font-size: 13.5px; line-height: 1.9; color: rgba(255,255,255,0.92); animation: pxRise 0.6s ease 1.35s both; }
+.th-actions { width: 100%; max-width: 420px; margin: 16px auto 0; display: flex; flex-direction: column; gap: 10px; animation: pxRise 0.6s ease 1.5s both; }
+.th-scene .th-main { width: 100%; padding: 15px; border: none; background: #fff; color: #4a1fb0; font-family: inherit; font-size: 18px; font-weight: 900; cursor: pointer; border-radius: 0; clip-path: var(--pxc); box-shadow: inset 0 -5px 0 rgba(123,44,255,0.25); transition: transform 0.15s, filter 0.2s; }
+.th-scene .th-main:hover { filter: brightness(1.05); transform: translateY(-2px); } .th-scene .th-main:active { transform: translateY(2px); }
+.th-ghost { background: transparent; border: 2px solid rgba(255,255,255,0.65); color: #fff; padding: 12px; font-family: inherit; font-size: 15px; font-weight: 800; cursor: pointer; border-radius: 0; clip-path: var(--pxb); }
+
+/* تحسينات عامة */
+#pxProgress { position: fixed; top: 0; left: 0; height: 4px; width: 0; z-index: 6000; pointer-events: none; background: repeating-linear-gradient(90deg, #fff 0 6px, #d9c2ff 6px 8px); box-shadow: 0 0 8px rgba(255,255,255,0.7); transition: width 0.1s linear; }
+#pxOffline { position: fixed; top: 0; left: 0; right: 0; z-index: 6100; padding: 10px; text-align: center; background: #e0426b; color: #fff; font-size: 14px; font-weight: 800; transform: translateY(-110%); transition: transform 0.3s; }
+#pxOffline.show { transform: none; }
+.ob-saved { margin: 4px 0 -8px; padding: 9px 12px; background: #eafff1; border: 2px dashed #2ecc71; color: #0e7a3b; font-size: 13px; font-weight: 700; }
+.ob-saved a { color: #0e7a3b; text-decoration: underline; margin-inline-start: 4px; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 6px rgba(123,44,255,0.7); }
+.order-box :focus-visible { box-shadow: 4px 4px 0 rgba(123,44,255,0.35); outline-color: #7b2cff; }
+.cta-btn::after { content: ""; position: absolute; top: 0; bottom: 0; width: 46px; left: -80px; background: linear-gradient(100deg, transparent, rgba(255,255,255,0.55), transparent); transform: skewX(-18deg); animation: ctaShine 4.2s ease-in-out 1.2s infinite; pointer-events: none; }
+@keyframes ctaShine { 0% { left: -80px; } 22%, 100% { left: 115%; } }
+.om-i svg { animation: logoFloat 2.4s steps(2) infinite; } .om-row:nth-child(2) .om-i svg { animation-delay: 0.3s; } .om-row:nth-child(3) .om-i svg { animation-delay: 0.6s; } .om-row:nth-child(4) .om-i svg { animation-delay: 0.9s; }
+.pk-n { animation: pkPulse 2.4s ease-in-out infinite; } .pk:nth-child(2) .pk-n { animation-delay: 0.4s; } .pk:nth-child(3) .pk-n { animation-delay: 0.8s; } .pk:nth-child(4) .pk-n { animation-delay: 1.2s; }
+@keyframes pkPulse { 0%, 100% { box-shadow: 3px 3px 0 #4a1fb0, 0 0 0 0 rgba(255,255,255,0.5); } 50% { box-shadow: 3px 3px 0 #4a1fb0, 0 0 0 7px rgba(255,255,255,0); } }
+.th-scene .th-char { width: 68px; }
+.th-scene .th-char svg { width: 68px; height: 153px; }
+.th-scene .th-sum { margin-top: 10px; }
+.th-scene .th-actions { margin-top: 12px; }
