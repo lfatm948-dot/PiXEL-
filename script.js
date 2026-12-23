@@ -3417,3 +3417,171 @@ document.querySelectorAll(".px-sec").forEach(function (sec) {
     };
     firstStep.parentNode.insertBefore(note, firstStep);
 })();
+==========================================================
+(function pxMotionLayer() {
+    if (!("IntersectionObserver" in window) || !Element.prototype.animate) return;
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const EASE = "cubic-bezier(.16,1,.3,1)", SPRING = "cubic-bezier(.34,1.56,.64,1)";
+    const $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+    function play(el, frames, ms, delay, ease) {
+        if (el) el.animate(frames, { duration: ms, delay: delay || 0, easing: ease || EASE, fill: "backwards" });
+    }
+    function rise(el, delay, dist) { play(el, [{ opacity: 0, translate: "0 " + (dist || 26) + "px" }, { opacity: 1, translate: "0 0" }], 800, delay); }
+    function onSeen(els, fn) {
+        const io = new IntersectionObserver(function (entries) {
+            let i = 0;
+            entries.forEach(function (e) { if (e.isIntersecting) { io.unobserve(e.target); fn(e.target, i++); } });
+        }, { rootMargin: "0px 0px -6% 0px", threshold: 0.01 });
+        els.forEach(function (el) { io.observe(el); });
+    }
+
+    // 1) المنتجات: الصورة تنكشف بقناع وتكبير خفيف، ثم الاسم والسعر
+    const cards = $$(".product-card");
+    cards.forEach(function (c) { c.classList.add("mo-wait"); });
+    onSeen(cards, function (c, i) {
+        const d = Math.min(i, 5) * 90;
+        c.classList.remove("mo-wait");
+        play(c.querySelector("img"), [{ clipPath: "inset(100% 0 0 0)", scale: "1.18" }, { clipPath: "inset(0 0 0 0)", scale: "1" }], 1000, d);
+        $$("h3, ul, .px-old, h4", c).forEach(function (el, k) { rise(el, d + 180 + k * 70, 16); });
+    });
+
+    // على اللمس: المنتج الذي في منتصف الشاشة يقترب قليلاً
+    const focus = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { e.target.classList.toggle("mo-focus", e.isIntersecting); });
+    }, { rootMargin: "-38% 0px -38% 0px" });
+    cards.forEach(function (c) { focus.observe(c); });
+
+    // 2) العناوين: كلمة بعد كلمة
+    $$(".px-h, .px-wbody h2, .contact h2").forEach(function (h) {
+        if (h.children.length) return;
+        const words = h.textContent.trim().split(/\s+/);
+        h.textContent = "";
+        words.forEach(function (w, i) {
+            const s = document.createElement("span");
+            s.className = "mo-word"; s.textContent = w;
+            h.appendChild(s);
+            if (i < words.length - 1) h.appendChild(document.createTextNode(" "));
+        });
+        onSeen([h], function () {
+            $$(".mo-word", h).forEach(function (s, i) {
+                play(s, [{ opacity: 0, translate: "0 110%", filter: "blur(6px)" }, { opacity: 1, translate: "0 0", filter: "blur(0px)" }], 900, i * 110);
+            });
+        });
+    });
+
+    // 3) نصوص من نحن، التواصل، والنهاية
+    onSeen($$(".px-wbody p, .px-quote, .contact-sub, .end-tag, .dl-note"), function (el, i) { rise(el, i * 120, 22); });
+    onSeen($$(".social"), function (el, i) { play(el, [{ opacity: 0, scale: "0.4" }, { opacity: 1, scale: "1" }], 700, i * 90, SPRING); });
+    onSeen($$(".end-logo"), function (el) { play(el, [{ clipPath: "inset(0 50% 0 50%)", scale: "1.25" }, { clipPath: "inset(0 0 0 0)", scale: "1" }], 1100); });
+    onSeen($$(".px-div"), function (el) { play(el, [{ opacity: 0, scale: "0.2 1" }, { opacity: 1, scale: "1 1" }], 1100); });
+
+    // 4) حركة مربوطة بالتمرير (عمق وبارالاكس)
+    const logo = document.querySelector(".pxh-logo"), title = document.querySelector(".pxh-title"),
+        stage = document.getElementById("chStage"), win = document.querySelector(".px-window"),
+        cta = document.querySelector(".cta-wrap"), ticker = document.querySelector(".ticker");
+    let busy = false;
+    function clamp(v) { return Math.max(0, Math.min(1, v)); }
+    function frame() {
+        busy = false;
+        if (/(shop|cart|fav)-mode/.test(document.body.className)) return;
+        const y = window.scrollY, h = window.innerHeight, k = clamp(y / 420);
+        if (logo) { logo.style.translate = "0 " + (k * 55) + "px"; logo.style.scale = String(1 - k * 0.16); logo.style.opacity = String(1 - k * 0.55); }
+        if (title) title.style.translate = "0 " + (k * 26) + "px";
+        if (stage) stage.style.translate = "0 " + (k * 14) + "px";
+        if (win) {
+            const p = clamp((h - win.getBoundingClientRect().top) / (h * 0.7));
+            win.style.scale = String(0.92 + p * 0.08);
+            win.style.transform = "perspective(1000px) rotateX(" + ((1 - p) * 10).toFixed(2) + "deg)";
+        }
+        if (cta) {
+            const r = cta.getBoundingClientRect(), d = clamp(1 - Math.abs(r.top + r.height / 2 - h / 2) / (h * 0.6));
+            cta.style.scale = String(0.93 + d * 0.07);
+        }
+        if (ticker) ticker.style.translate = ((ticker.getBoundingClientRect().top / h - 0.5) * 14).toFixed(1) + "px 0";
+    }
+    window.addEventListener("scroll", function () { if (!busy) { busy = true; requestAnimationFrame(frame); } }, { passive: true });
+    frame();
+
+    // 5) انتقال الصفحات: الموجة البكسلية تنطلق من مكان الضغطة
+    let px = window.innerWidth / 2, py = window.innerHeight / 2;
+    document.addEventListener("pointerdown", function (e) { px = e.clientX; py = e.clientY; }, { passive: true, capture: true });
+    const wipe = window.pxTransition;
+    if (wipe) window.pxTransition = function (mid) {
+        wipe(mid);
+        const cells = $$(".px-wipe i"), w = window.innerWidth / 6, hh = window.innerHeight / 11;
+        const max = Math.hypot(window.innerWidth, window.innerHeight);
+        cells.forEach(function (c, i) {
+            const col = i % 6, x = (document.dir === "rtl" || document.documentElement.dir === "rtl" ? 5 - col : col) * w + w / 2;
+            c.style.setProperty("--d", (Math.hypot(x - px, Math.floor(i / 6) * hh + hh / 2 - py) / max * 0.26).toFixed(3) + "s");
+        });
+    };
+
+    // 6) استجابة لمسية: ضغط وارتداد بنابض
+    const BTN = "button, .social, .cat, .menu a";
+    let down = null;
+    document.addEventListener("pointerdown", function (e) {
+        const b = e.target.closest(BTN);
+        if (!b || b.disabled) return;
+        down = { el: b, a: b.animate([{ scale: "1" }, { scale: "0.93" }], { duration: 110, fill: "forwards", easing: "ease-out" }) };
+    }, { passive: true });
+    ["pointerup", "pointercancel"].forEach(function (t) {
+        document.addEventListener(t, function () {
+            if (!down) return;
+            down.a.cancel();
+            down.el.animate([{ scale: "0.93" }, { scale: "1" }], { duration: 420, easing: SPRING });
+            down = null;
+        }, { passive: true });
+    });
+
+    // تأكيد الإضافة للسلة + حلقة القلب
+    function pop(cls, rect, text) {
+        const d = document.createElement("div");
+        d.className = cls; if (text) d.textContent = text;
+        d.style.left = (rect.left + rect.width / 2) + "px"; d.style.top = (rect.top + rect.height / 2) + "px";
+        document.body.appendChild(d);
+        return d;
+    }
+    document.addEventListener("click", function (e) {
+        const add = e.target.closest(".add-cart"), fav = e.target.closest(".fav-btn");
+        if (add && !add.disabled) {
+            const d = pop("mo-ok", add.getBoundingClientRect(), "✓ أُضيف");
+            d.animate([{ opacity: 0, translate: "-50% -40%", scale: "0.6" }, { opacity: 1, translate: "-50% -170%", scale: "1", offset: 0.3 }, { opacity: 1, translate: "-50% -185%", offset: 0.7 }, { opacity: 0, translate: "-50% -240%" }], { duration: 1100, easing: EASE }).onfinish = function () { d.remove(); };
+        }
+        if (fav) {
+            const r = pop("mo-ring", fav.getBoundingClientRect());
+            r.animate([{ opacity: 0.9, scale: "0.3" }, { opacity: 0, scale: "1.9" }], { duration: 600, easing: EASE }).onfinish = function () { r.remove(); };
+        }
+    }, true);
+
+    // 7) الأرقام تتدحرج عند تغيّرها
+    ["cartCount", "topCartCount", "navCartCount", "navFavCount", "cartSubtotal", "sumTotal"].forEach(function (id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        let last = el.textContent;
+        new MutationObserver(function () {
+            if (el.textContent === last) return;
+            last = el.textContent;
+            play(el, [{ opacity: 0, translate: "0 90%" }, { opacity: 1, translate: "0 0" }], 450, 0, SPRING);
+        }).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+
+    // 8) بوكس الطلب يُبنى أمام الزبون خطوة خطوة
+    const checkout = window.checkoutCart;
+    if (checkout) window.checkoutCart = function () {
+        checkout.apply(this, arguments);
+        const box = document.getElementById("orderBox");
+        if (!box || box.style.display === "none") return;
+        Array.prototype.forEach.call(box.children, function (el, i) {
+            play(el, [{ opacity: 0, translate: "0 34px", clipPath: "inset(0 0 100% 0)" }, { opacity: 1, translate: "0 0", clipPath: "inset(-12px)" }], 750, 120 + i * 65);
+        });
+        $$(".ob-n", box).forEach(function (n, i) { play(n, [{ rotate: "-180deg", scale: "0" }, { rotate: "0deg", scale: "1" }], 700, 300 + i * 130, SPRING); });
+    };
+
+    // 9) قائمة المدن تظهر بالتتابع
+    const picker = document.getElementById("cityPicker"), list = picker && picker.querySelector("ul");
+    if (list) new MutationObserver(function () {
+        if (!picker.classList.contains("open")) return;
+        $$("li", list).slice(0, 10).forEach(function (li, i) { rise(li, i * 35, 12); });
+    }).observe(list, { childList: true });
+})();
